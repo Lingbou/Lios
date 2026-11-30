@@ -1,10 +1,6 @@
 //! Tauri-independent Lios application services shared by Desktop and CLI.
 
-use std::fs;
-use std::io::Read;
 use std::path::{Component, Path, PathBuf};
-
-use sha2::{Digest, Sha256};
 
 pub mod app_log;
 pub mod catalog_probe;
@@ -47,17 +43,7 @@ pub fn remote_to_staging_path(staging: &Path, remote_path: &str) -> CommandResul
 }
 
 pub fn sha256_hex_file(path: &Path) -> CommandResult<String> {
-    let mut file = fs::File::open(path).map_err(to_err)?;
-    let mut hasher = Sha256::new();
-    let mut buffer = vec![0u8; 1024 * 1024];
-    loop {
-        let read = file.read(&mut buffer).map_err(to_err)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex::encode(hasher.finalize()))
+    lios_core::hash::sha256_file(path).map_err(to_err)
 }
 
 pub use service::{CatalogMutationGate, ConfigMutationGate};

@@ -104,10 +104,6 @@ impl Application {
         })
     }
 
-    pub fn default_user() -> CommandResult<Self> {
-        Self::new(LiosPaths::default_user())
-    }
-
     pub fn paths(&self) -> &LiosPaths {
         &self.paths
     }

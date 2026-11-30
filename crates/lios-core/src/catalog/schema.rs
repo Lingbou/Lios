@@ -1,3 +1,6 @@
+use super::pack::{
+    packable_path_kind, snapshot_regular_file, snapshot_source_path, PackablePathKind,
+};
 use super::*;
 use crate::{LiosError, Result};
 use serde::{Deserialize, Serialize};

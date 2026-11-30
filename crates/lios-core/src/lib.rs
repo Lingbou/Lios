@@ -11,6 +11,7 @@ pub mod crypto;
 pub mod error;
 pub mod format_v1;
 pub mod framed_v1;
+pub mod hash;
 pub mod modelscope;
 pub mod space_lock;
 pub mod storage;

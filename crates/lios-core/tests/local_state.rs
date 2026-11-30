@@ -1,6 +1,6 @@
 use lios_core::{
     config::{
-        ensure_default_key_configured, LiosConfig, LiosPaths, RepoConfig, CONFIG_SCHEMA_VERSION,
+        ensure_default_key_binding, LiosConfig, LiosPaths, RepoConfig, CONFIG_SCHEMA_VERSION,
     },
     credentials::{protect_to_file, unprotect_from_file},
     crypto::KeyFile,
@@ -20,6 +20,16 @@ struct EmittedV1KeyFile {
     algorithm: String,
     kdf: String,
     master_key: String,
+}
+
+fn ensure_default_key_configured(
+    paths: &LiosPaths,
+    config: &mut LiosConfig,
+) -> lios_core::Result<()> {
+    if ensure_default_key_binding(paths, config)? {
+        config.save(&paths.config)?;
+    }
+    Ok(())
 }
 
 #[test]
