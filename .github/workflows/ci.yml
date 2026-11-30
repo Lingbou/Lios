@@ -34,7 +34,7 @@ jobs:
       - name: Set up Rust
         shell: bash
         run: |
-          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt --target x86_64-unknown-linux-musl
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt
           rustup default "$RUST_VERSION"
 
       - name: Cache Rust build artifacts
@@ -55,7 +55,6 @@ jobs:
             libssl-dev \
             libwebkit2gtk-4.1-dev \
             libxdo-dev \
-            musl-tools \
             patchelf
 
       - name: Install frontend dependencies
@@ -72,6 +71,33 @@ jobs:
 
       - name: Lint Rust workspace
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+  static-musl:
+    name: Rust static musl check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target x86_64-unknown-linux-musl
+          rustup default "$RUST_VERSION"
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          shared-key: "lios-musl"
+
+      - name: Install musl build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes \
+            build-essential \
+            musl-tools
 
       - name: Verify static Linux CLI (musl target)
         run: cargo check --locked -p lios-cli -p lios-core -p lios-application --target x86_64-unknown-linux-musl
