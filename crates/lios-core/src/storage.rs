@@ -1,7 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::fs;
-use std::io::Read;
 use std::path::PathBuf;
 
 use async_trait::async_trait;
@@ -14,18 +13,6 @@ use crate::{LiosError, Result};
 
 pub const MODELSCOPE_LFS_BATCH_SIZE: usize = 64;
 pub const MODELSCOPE_COMMIT_ACTION_LIMIT: usize = 256;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalStorageObject {
-    pub path: String,
-    pub sha256: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SnapshotChangePlan {
-    pub upload: Vec<LocalStorageObject>,
-    pub delete: Vec<String>,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StorageObject {
@@ -386,13 +373,6 @@ impl CommitPlan {
     }
 }
 
-pub fn current_catalog_sha256(objects: &[StorageObject]) -> Option<&str> {
-    objects
-        .iter()
-        .find(|object| object.path == "catalog.enc")
-        .and_then(|object| object.sha256.as_deref())
-}
-
 fn sort_upload_actions(actions: &mut [RemoteAction]) {
     actions.sort_by(|a, b| {
         let a_catalog = a.path() == "catalog.enc";
@@ -567,7 +547,7 @@ fn local_catalog_sync_file_matches(
     };
     metadata.is_file()
         && expected_size.is_none_or(|size| metadata.len() == size)
-        && sha256_file(local_path).is_ok_and(|sha256| sha256 == expected_sha256)
+        && crate::hash::sha256_file(local_path).is_ok_and(|sha256| sha256 == expected_sha256)
 }
 
 pub fn validate_catalog_sync_upload(upload: &CatalogSyncUpload) -> Result<()> {
@@ -584,77 +564,8 @@ pub fn validate_catalog_sync_upload(upload: &CatalogSyncUpload) -> Result<()> {
     Ok(())
 }
 
-pub fn plan_current_snapshot_changes(
-    mut local: Vec<LocalStorageObject>,
-    remote: Vec<StorageObject>,
-) -> SnapshotChangePlan {
-    local.sort_by(|a, b| {
-        let a_catalog = a.path == "catalog.enc";
-        let b_catalog = b.path == "catalog.enc";
-        a_catalog.cmp(&b_catalog).then_with(|| a.path.cmp(&b.path))
-    });
-
-    let mut desired = local
-        .iter()
-        .map(|object| object.path.clone())
-        .collect::<HashSet<_>>();
-    for object in &local {
-        if let Some(object_dir) = per_file_object_dir(&object.path) {
-            desired.insert(format!("{object_dir}/manifest.enc"));
-        }
-    }
-    let remote_by_path = remote
-        .iter()
-        .map(|object| (object.path.as_str(), object.sha256.as_deref()))
-        .collect::<HashMap<_, _>>();
-
-    let upload = local
-        .into_iter()
-        .filter(|object| {
-            remote_by_path.get(object.path.as_str()).copied().flatten()
-                != Some(object.sha256.as_str())
-        })
-        .collect::<Vec<_>>();
-
-    let mut delete = remote
-        .into_iter()
-        .filter(|object| is_managed_snapshot_path(&object.path) && !desired.contains(&object.path))
-        .map(|object| object.path)
-        .collect::<Vec<_>>();
-    delete.sort();
-    delete.dedup();
-
-    SnapshotChangePlan { upload, delete }
-}
-
 fn is_managed_snapshot_path(path: &str) -> bool {
     path.starts_with("objects/") || path.starts_with("recovery/nodes/")
-}
-
-fn per_file_object_dir(path: &str) -> Option<String> {
-    let mut parts = path.split('/');
-    if parts.next() != Some("objects") || parts.next() != Some("files") {
-        return None;
-    }
-    let object_id = parts.next()?;
-    if object_id.is_empty() || parts.next().is_none() {
-        return None;
-    }
-    Some(format!("objects/files/{object_id}"))
-}
-
-fn sha256_file(path: &std::path::Path) -> Result<String> {
-    let mut file = fs::File::open(path)?;
-    let mut hasher = Sha256::new();
-    let mut buffer = [0u8; 1024 * 1024];
-    loop {
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex::encode(hasher.finalize()))
 }
 
 #[async_trait]

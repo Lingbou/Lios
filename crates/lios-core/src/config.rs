@@ -274,14 +274,3 @@ pub fn ensure_default_key_binding(paths: &LiosPaths, config: &mut LiosConfig) ->
     config.key_file_path = Some(key_path);
     Ok(true)
 }
-
-pub fn ensure_default_key_configured(paths: &LiosPaths, config: &mut LiosConfig) -> Result<()> {
-    let mut updated = config.clone();
-    if !ensure_default_key_binding(paths, &mut updated)? {
-        return Ok(());
-    }
-
-    updated.save(&paths.config)?;
-    *config = updated;
-    Ok(())
-}

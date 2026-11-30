@@ -7,8 +7,7 @@ use lios_core::{
     crypto::KeyFile,
     modelscope::ModelScopeAdapter,
     storage::{
-        current_catalog_sha256, BlobSpec, BlobValidation, CommitPlan, RemoteAction,
-        RemoteDeleteCapability, StorageAdapter,
+        BlobSpec, BlobValidation, CommitPlan, RemoteAction, RemoteDeleteCapability, StorageAdapter,
     },
     PackOptions, RestoreOptions,
 };
@@ -16,7 +15,7 @@ use sha2::{Digest, Sha256};
 use tempfile::tempdir;
 
 mod support;
-use support::CatalogPackTestExt;
+use support::{current_catalog_sha256, CatalogPackTestExt};
 
 fn required_env(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("{name} must be set for the live test"))

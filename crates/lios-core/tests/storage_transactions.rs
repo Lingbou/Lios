@@ -1,10 +1,17 @@
 use std::collections::HashSet;
 
 use lios_core::storage::{
-    current_catalog_sha256, BlobCheckpoint, CommitPlan, RemoteAction, StorageObject,
-    StorageTransactionError, MODELSCOPE_COMMIT_ACTION_LIMIT, MODELSCOPE_LFS_BATCH_SIZE,
+    BlobCheckpoint, CommitPlan, RemoteAction, StorageObject, StorageTransactionError,
+    MODELSCOPE_COMMIT_ACTION_LIMIT, MODELSCOPE_LFS_BATCH_SIZE,
 };
 use serde_json::json;
+
+fn current_catalog_sha256(objects: &[StorageObject]) -> Option<&str> {
+    objects
+        .iter()
+        .find(|object| object.path == "catalog.enc")
+        .and_then(|object| object.sha256.as_deref())
+}
 
 fn upload(path: impl Into<String>, seed: usize) -> RemoteAction {
     RemoteAction::lfs_upsert(

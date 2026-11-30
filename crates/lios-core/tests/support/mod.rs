@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use lios_core::catalog::{Catalog, ConflictResolution, PackOutcome, PackReport};
 use lios_core::catalog::{PackOptions, PackProgress};
 use lios_core::crypto::KeyFile;
+use lios_core::storage::StorageObject;
 use lios_core::{LiosError, Result};
 
 fn into_catalog(outcome: PackOutcome) -> Result<Catalog> {
@@ -174,4 +175,11 @@ impl CatalogFolderTestExt for Catalog {
             on_progress,
         )
     }
+}
+
+pub fn current_catalog_sha256(objects: &[StorageObject]) -> Option<&str> {
+    objects
+        .iter()
+        .find(|object| object.path == "catalog.enc")
+        .and_then(|object| object.sha256.as_deref())
 }

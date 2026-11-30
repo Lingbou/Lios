@@ -11,12 +11,18 @@ fn windows_reparse_tags_distinguish_links_from_other_tags() {
     const MOUNT_POINT_TAG: u32 = 0xA0000003;
     const CLOUD_TAG: u32 = 0x9000001A;
 
-    assert!(super::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || Ok(SYMLINK_TAG)).unwrap());
     assert!(
-        super::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || Ok(MOUNT_POINT_TAG)).unwrap()
+        super::staging::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || Ok(SYMLINK_TAG))
+            .unwrap()
     );
-    assert!(!super::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || Ok(CLOUD_TAG)).unwrap());
-    let error = super::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || {
+    assert!(
+        super::staging::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || Ok(MOUNT_POINT_TAG))
+            .unwrap()
+    );
+    assert!(
+        !super::staging::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || Ok(CLOUD_TAG)).unwrap()
+    );
+    let error = super::staging::classify_windows_reparse_tag(REPARSE_ATTRIBUTE, || {
         Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "injected tag query failure",
@@ -35,11 +41,11 @@ fn source_kind_revalidation_rejects_path_changed_into_link() {
     let outside = tmp.path().join("outside");
     fs::create_dir_all(&source).unwrap();
     fs::create_dir_all(&outside).unwrap();
-    let expected = super::packable_path_kind(&source).unwrap().unwrap();
+    let expected = super::pack::packable_path_kind(&source).unwrap().unwrap();
     fs::remove_dir(&source).unwrap();
     create_directory_link(&outside, &source);
 
-    let error = super::ensure_packable_path_kind(&source, expected).unwrap_err();
+    let error = super::pack::ensure_packable_path_kind(&source, expected).unwrap_err();
     assert!(error.to_string().contains("source path changed"));
 }
 

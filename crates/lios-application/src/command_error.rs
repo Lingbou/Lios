@@ -50,10 +50,6 @@ impl CommandError {
         Self::new(CommandErrorCode::InvalidInput, message, false, None)
     }
 
-    pub fn not_initialized(message: impl Into<String>) -> Self {
-        Self::new(CommandErrorCode::NotInitialized, message, false, None)
-    }
-
     pub fn already_initialized(message: impl Into<String>) -> Self {
         Self::new(CommandErrorCode::AlreadyInitialized, message, false, None)
     }
